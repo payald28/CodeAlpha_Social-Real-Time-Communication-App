@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NexMeet — Real-Time Collaboration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen" class="screen active">
+  <div class="auth-bg">
+    <div class="grid-overlay"></div>
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+  </div>
+  <div class="auth-container">
+    <div class="brand">
+      <span class="brand-icon">⬡</span>
+      <span class="brand-name">NexMeet</span>
+    </div>
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="tab-btn active" data-tab="login">Sign In</button>
+        <button class="tab-btn" data-tab="register">Register</button>
+      </div>
+      <div id="login-form" class="auth-form active">
+        <h2>Welcome back</h2>
+        <p class="auth-sub">Enter your credentials to continue</p>
+        <div class="field">
+          <label>Username</label>
+          <input type="text" id="login-username" placeholder="your_username" autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="login-password" placeholder="••••••••"/>
+        </div>
+        <button class="btn-primary" onclick="authLogin()">Sign In →</button>
+        <div class="auth-error" id="login-error"></div>
+      </div>
+      <div id="register-form" class="auth-form">
+        <h2>Create account</h2>
+        <p class="auth-sub">Start collaborating in seconds</p>
+        <div class="field">
+          <label>Full Name</label>
+          <input type="text" id="reg-name" placeholder="Jane Doe"/>
+        </div>
+        <div class="field">
+          <label>Username</label>
+          <input type="text" id="reg-username" placeholder="jane_doe"/>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="reg-password" placeholder="••••••••"/>
+        </div>
+        <button class="btn-primary" onclick="authRegister()">Create Account →</button>
+        <div class="auth-error" id="reg-error"></div>
+      </div>
+    </div>
+    <p class="demo-hint">💡 Demo: use any username/password to sign in</p>
+  </div>
+</div>
+
+<!-- LOBBY SCREEN -->
+<div id="lobby-screen" class="screen">
+  <nav class="nav">
+    <div class="brand small">
+      <span class="brand-icon">⬡</span>
+      <span class="brand-name">NexMeet</span>
+    </div>
+    <div class="nav-user">
+      <span class="user-badge" id="nav-username"></span>
+      <button class="btn-ghost" onclick="logout()">Sign Out</button>
+    </div>
+  </nav>
+  <div class="lobby-container">
+    <div class="lobby-hero">
+      <h1>Start or Join<br><em>a Meeting</em></h1>
+      <p>HD video · Screen share · Whiteboard · Encrypted</p>
+    </div>
+    <div class="lobby-actions">
+      <div class="action-card">
+        <div class="action-icon">📹</div>
+        <h3>New Meeting</h3>
+        <p>Create an instant room and invite others</p>
+        <button class="btn-primary" onclick="createRoom()">Start Meeting</button>
+      </div>
+      <div class="action-divider">or</div>
+      <div class="action-card">
+        <div class="action-icon">🔗</div>
+        <h3>Join Meeting</h3>
+        <p>Enter a room code to join an existing call</p>
+        <input type="text" id="join-room-id" placeholder="Room ID (e.g. NX-123456)" class="room-input"/>
+        <button class="btn-secondary" onclick="joinRoom()">Join →</button>
+      </div>
+    </div>
+    <div class="recent-rooms" id="recent-rooms">
+      <h4>Recent Rooms</h4>
+      <div id="recent-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MEETING SCREEN -->
+<div id="meeting-screen" class="screen">
+  <!-- Top Bar -->
+  <div class="meeting-topbar">
+    <div class="brand small">
+      <span class="brand-icon">⬡</span>
+      <span class="brand-name">NexMeet</span>
+    </div>
+    <div class="room-info">
+      <span class="room-label">Room</span>
+      <span class="room-id-display" id="room-id-display"></span>
+      <button class="btn-copy" onclick="copyRoomId()" title="Copy Room ID">⎘</button>
+      <span class="secure-badge">🔒 E2E Encrypted</span>
+    </div>
+    <div class="meeting-timer" id="meeting-timer">00:00</div>
+  </div>
+
+  <!-- Main Layout -->
+  <div class="meeting-layout">
+
+    <!-- Left Sidebar -->
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-tabs">
+        <button class="stab active" data-panel="participants" onclick="switchPanel('participants')">👥</button>
+        <button class="stab" data-panel="chat" onclick="switchPanel('chat')">💬</button>
+        <button class="stab" data-panel="files" onclick="switchPanel('files')">📁</button>
+      </div>
+
+      <!-- Participants Panel -->
+      <div class="panel active" id="panel-participants">
+        <h4 class="panel-title">Participants <span id="participant-count">1</span></h4>
+        <div id="participant-list" class="participant-list"></div>
+      </div>
+
+      <!-- Chat Panel -->
+      <div class="panel" id="panel-chat">
+        <h4 class="panel-title">Chat</h4>
+        <div id="chat-messages" class="chat-messages"></div>
+        <div class="chat-input-area">
+          <input type="text" id="chat-input" placeholder="Send a message..." onkeydown="chatKeydown(event)"/>
+          <button onclick="sendChat()">↑</button>
+        </div>
+      </div>
+
+      <!-- Files Panel -->
+      <div class="panel" id="panel-files">
+        <h4 class="panel-title">Shared Files</h4>
+        <div class="file-drop-zone" id="file-drop-zone">
+          <div class="drop-icon">📂</div>
+          <p>Drop files here or</p>
+          <label class="btn-ghost-sm">
+            Browse
+            <input type="file" id="file-input" multiple onchange="handleFileSelect(event)" hidden/>
+          </label>
+        </div>
+        <div id="file-list" class="file-list"></div>
+      </div>
+    </div>
+
+    <!-- Video Grid -->
+    <div class="video-area" id="video-area">
+      <div class="video-grid" id="video-grid">
+        <!-- Local video -->
+        <div class="video-tile local-tile" id="local-tile">
+          <video id="local-video" autoplay muted playsinline></video>
+          <div class="tile-label">
+            <span id="local-name-label">You</span>
+            <span class="mic-indicator" id="local-mic-icon">🎙️</span>
+          </div>
+          <div class="tile-overlay">
+            <div class="no-video-avatar" id="local-avatar"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen Share Overlay -->
+      <div class="screen-share-view" id="screen-share-view" style="display:none;">
+        <div class="ss-header">
+          <span>🖥️ Screen Share Active</span>
+          <button class="btn-ghost-sm" onclick="stopScreenShare()">Stop</button>
+        </div>
+        <video id="screen-share-video" autoplay playsinline></video>
+      </div>
+
+      <!-- Whiteboard Overlay -->
+      <div class="whiteboard-view" id="whiteboard-view" style="display:none;">
+        <div class="wb-toolbar">
+          <span class="wb-title">✏️ Whiteboard</span>
+          <div class="wb-tools">
+            <button class="wb-tool active" id="tool-pen" onclick="setTool('pen')" title="Pen">✏️</button>
+            <button class="wb-tool" id="tool-eraser" onclick="setTool('eraser')" title="Eraser">🧹</button>
+            <button class="wb-tool" id="tool-rect" onclick="setTool('rect')" title="Rectangle">⬜</button>
+            <button class="wb-tool" id="tool-circle" onclick="setTool('circle')" title="Circle">⭕</button>
+            <button class="wb-tool" id="tool-line" onclick="setTool('line')" title="Line">╱</button>
+            <input type="color" id="wb-color" value="#00ff88" title="Color" onchange="setColor(this.value)"/>
+            <select id="wb-size" onchange="setBrushSize(this.value)" title="Size">
+              <option value="2">Thin</option>
+              <option value="4" selected>Medium</option>
+              <option value="8">Thick</option>
+              <option value="16">Bold</option>
+            </select>
+            <button class="wb-tool" onclick="clearWhiteboard()" title="Clear">🗑️</button>
+            <button class="wb-tool" onclick="downloadWhiteboard()" title="Download">⬇️</button>
+          </div>
+          <button class="btn-ghost-sm" onclick="toggleWhiteboard()">✕ Close</button>
+        </div>
+        <canvas id="whiteboard-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Control Bar -->
+  <div class="control-bar">
+    <div class="controls-left">
+      <div class="ctrl-group">
+        <button class="ctrl-btn active" id="btn-mic" onclick="toggleMic()" title="Toggle Microphone">
+          <span class="ctrl-icon">🎙️</span>
+          <span class="ctrl-label">Mute</span>
+        </button>
+        <button class="ctrl-btn active" id="btn-camera" onclick="toggleCamera()" title="Toggle Camera">
+          <span class="ctrl-icon">📹</span>
+          <span class="ctrl-label">Stop Video</span>
+        </button>
+      </div>
+    </div>
+    <div class="controls-center">
+      <button class="ctrl-btn" id="btn-screen" onclick="toggleScreenShare()" title="Share Screen">
+        <span class="ctrl-icon">🖥️</span>
+        <span class="ctrl-label">Share</span>
+      </button>
+      <button class="ctrl-btn" id="btn-whiteboard" onclick="toggleWhiteboard()" title="Whiteboard">
+        <span class="ctrl-icon">✏️</span>
+        <span class="ctrl-label">Board</span>
+      </button>
+      <button class="ctrl-btn" onclick="switchPanel('files'); document.getElementById('file-input').click()" title="Share File">
+        <span class="ctrl-icon">📁</span>
+        <span class="ctrl-label">Files</span>
+      </button>
+      <button class="ctrl-btn" onclick="switchPanel('chat')" title="Chat">
+        <span class="ctrl-icon">💬</span>
+        <span class="ctrl-label">Chat</span>
+        <span class="unread-badge" id="unread-badge" style="display:none">0</span>
+      </button>
+    </div>
+    <div class="controls-right">
+      <button class="ctrl-btn end-call" onclick="endCall()" title="End Call">
+        <span class="ctrl-icon">📵</span>
+        <span class="ctrl-label">End</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
